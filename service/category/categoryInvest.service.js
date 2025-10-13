@@ -31,15 +31,19 @@ class CategoryInvestService {
         },
       ]);
       elem = elem.toJSON();
-      categoryWithMonth.push({...elem, monthAmount: pay[0].total})
+      if (Array.isArray(pay) && pay.length > 0) {
+        categoryWithMonth.push({...elem, monthAmount: pay[0].total})
+      } else {
+        categoryWithMonth.push({...elem, monthAmount: 0})
+      }
     }
 
     return categoryWithMonth;
   }
   async getOne(req, res) {
     const category = await categoryInvestModel
-      .findById(req.params.id)
-      .populate({ path: "history", options: { sort: { createdAt: -1 } } });
+        .findById(req.params.id)
+        .populate({ path: "history", options: { sort: { createdAt: -1 } } });
     return category;
   }
 
@@ -63,9 +67,9 @@ class CategoryInvestService {
 
   async update(req, res) {
     const categoryInvest = await categoryInvestModel.findByIdAndUpdate(
-      req.params.id,
-      { name: req.body.name },
-      { new: true }
+        req.params.id,
+        { name: req.body.name },
+        { new: true }
     );
     return categoryInvest;
   }
