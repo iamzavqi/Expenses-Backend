@@ -1,9 +1,40 @@
 const categoryInvestModel = require("../../model/category/categoryInvest.model");
+const payModel = require("../../model/pay.model")
+
 
 class CategoryInvestService {
   async getAll(req, res) {
     const allCategories = await categoryInvestModel.find();
-    return allCategories;
+    const year = parseInt(req.query.year);
+    const month = parseInt(req.query.month);
+    const monthStart = new Date(year, month, 1);
+    const monthFinish = new Date(year, month + 1, 1);
+
+    const categoryWithMonth = []
+
+    for (let elem of allCategories) {
+      const pay = await payModel.aggregate([
+        {
+          $match: {
+            investId: elem._id,
+            createdAt: {
+              $gte: monthStart,
+              $lt: monthFinish,
+            },
+          },
+        },
+        {
+          $group: {
+            _id: "$method",
+            total: { $sum: "$amount" },
+          },
+        },
+      ]);
+      elem = elem.toJSON();
+      categoryWithMonth.push({...elem, monthAmount: pay[0].total})
+    }
+
+    return categoryWithMonth;
   }
   async getOne(req, res) {
     const category = await categoryInvestModel
