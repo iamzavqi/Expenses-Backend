@@ -4,12 +4,9 @@ const categoryInvestModel = require("../model/category/categoryInvest.model");
 
 class InvestService {
   async getAll(req, res) {
-    const limit = parseInt(req.query.limit);
-
     const allInvests = await payModel
         .find({ method: 0 })
         .sort({ createdAt: -1 })
-        .limit(limit);
 
     return allInvests;
   }

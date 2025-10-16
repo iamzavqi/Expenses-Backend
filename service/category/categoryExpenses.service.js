@@ -1,12 +1,46 @@
 const categoryExpensesModel = require("../../model/category/categoryExpenses.model");
 const departmentExpensesModel = require("../../model/category/departmentExpenses.model");
+const payModel = require("../../model/pay.model");
 
 class CategoryExpensesService {
   async getAll(req, res) {
     const allCategories = await categoryExpensesModel.find({
       department: req.params.id,
     });
-    return allCategories;
+    const year = parseInt(req.query.year);
+    const month = parseInt(req.query.month);
+    const monthStart = new Date(year, month, 1);
+    const monthFinish = new Date(year, month + 1, 1);
+
+    const category = [];
+    for (let elem of allCategories) {
+      const pay = await payModel.aggregate([
+        {
+          $match: {
+            categoryId: elem._id,
+            createdAt: {
+              $gte: monthStart,
+              $lt: monthFinish,
+            },
+          },
+        },
+        {
+          $group: {
+            _id: "$method",
+            total: { $sum: "$amount" },
+          },
+        },
+      ]);
+
+      elem = elem.toJSON();
+      if (Array.isArray(pay) && pay.length > 0) {
+        category.push({ ...elem, monthAmount: pay[0].total });
+      } else {
+        category.push({ ...elem, monthAmount: 0 });
+      }
+    }
+
+    return category;
   }
 
   async getOne(req, res) {
@@ -19,7 +53,6 @@ class CategoryExpensesService {
   async create(req, res) {
     const isDepartment = await departmentExpensesModel.findById(req.params.id);
     const categoryName = req.body.name.toLowerCase();
-
 
     if (!isDepartment) {
       throw new Error("Bo'lim topilmadi");
@@ -43,19 +76,19 @@ class CategoryExpensesService {
   }
 
   async update(req, res) {
-      if (!req.body.name) {
-        throw new Error("Matn kiriting");
-      }
-      const upCategory = await categoryExpensesModel.findByIdAndUpdate(
-        req.params.id,
-        {
-          name: req.body.name,
-        },
-        {new: true}
-      );
-  
-      return upCategory;
+    if (!req.body.name) {
+      throw new Error("Matn kiriting");
     }
+    const upCategory = await categoryExpensesModel.findByIdAndUpdate(
+      req.params.id,
+      {
+        name: req.body.name,
+      },
+      { new: true }
+    );
+
+    return upCategory;
+  }
 }
 
 module.exports = new CategoryExpensesService();
