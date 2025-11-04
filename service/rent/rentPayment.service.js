@@ -174,7 +174,7 @@ class RentPaymentService {
     if (!pay || !balans) throw new Error("Ma'lumot topilmadi");
 
     if (pay.method === 0) {
-      await rentCategoryModel.findByIdAndUpdate(
+      await rentClientModel.findByIdAndUpdate(
           pay.clientId,
           {
             $inc: { amount: -pay.amount },
@@ -194,7 +194,7 @@ class RentPaymentService {
       return deleted;
     }
     if (pay.method === 1) {
-      await rentCategoryModel.findByIdAndUpdate(
+      await rentClientModel.findByIdAndUpdate(
           pay.clientId,
           {
             $inc: { amount: pay.amount },

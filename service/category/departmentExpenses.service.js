@@ -4,6 +4,10 @@ const payModel = require("../../model/pay.model")
 class DepartmentExpensesService {
   async getAll(req, res) {
     const allDepartments = await departmentExpensesModel.find();
+    if (!req.query.year) {
+      return allDepartments;
+    }
+
     const year = parseInt(req.query.year);
     const month = parseInt(req.query.month);
     const monthStart = new Date(year, month, 1);

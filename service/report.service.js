@@ -1,4 +1,6 @@
 const payModel = require("../model/pay.model");
+const departmentExpensesModel = require("../model/category/departmentExpenses.model");
+const categoryExpensesModel = require("../model/category/categoryExpenses.model");
 
 class ReportService {
   async thisMonth(req, res) {
@@ -38,7 +40,7 @@ class ReportService {
     return result;
   }
 
-  async chooseDate(req, res) {
+  async investBalans(req, res) {
     const day = parseInt(req.query.day);
     const month = parseInt(req.query.month);
     const year = parseInt(req.query.year);
@@ -90,7 +92,6 @@ class ReportService {
         },
       },
     ]);
-    
 
     const result = { kirim: 0, chiqim: 0 };
     for (let e of data) {
@@ -104,6 +105,79 @@ class ReportService {
     const sum = result.chiqim / result.kirim;
     const percent = (sum * 100).toFixed(2);
     return percent;
+  }
+
+  async monthly(req, res) {
+    const month = parseInt(req.query.month);
+    const year = parseInt(req.query.year);
+    const monthStart = new Date(year, month, 1);
+    const monthFinish = new Date(year, month + 1, 1);
+
+    const departments = await departmentExpensesModel.find();
+    const result = [];
+
+    for (let dept of departments) {
+      let obj = {
+        department: dept.name,
+        total: 0,
+        categories: [],
+      };
+
+      const thisDept = await payModel.aggregate([
+        {
+          $match: {
+            method: 1,
+            departmentId: dept._id,
+            createdAt: {
+              $gte: monthStart,
+              $lt: monthFinish,
+            },
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            total: { $sum: "$amount" },
+          },
+        },
+      ]);
+
+      obj.total = thisDept.length > 0 ? thisDept[0].total : 0;
+
+      const categories = await categoryExpensesModel.find({
+        department: dept._id,
+      });
+
+      for (let cat of categories) {
+        const thisCat = await payModel.aggregate([
+          {
+            $match: {
+              method: 1,
+              categoryId: cat._id,
+              createdAt: {
+                $gte: monthStart,
+                $lt: monthFinish,
+              },
+            },
+          },
+          {
+            $group: {
+              _id: null,
+              total: { $sum: "$amount" },
+            },
+          },
+        ]);
+
+        
+        obj.categories.push({
+          category: cat.name,
+          total: thisCat.length > 0 ? thisCat[0].total : 0,
+        });
+      }
+      result.push(obj);
+      obj = { department: "", total: 0, categories: [] };
+    }
+    return {result, month, year};
   }
 }
 

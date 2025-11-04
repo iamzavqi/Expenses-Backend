@@ -9,6 +9,15 @@ class CategoryExpensesController {
       next(error);
     }
   }
+  
+  async getAllByDepartment(req, res, next) {
+    try {
+      const allCategories = await categoryService.getAllByDepartment(req, res);
+      res.status(200).json(allCategories);
+    } catch (error) {
+      next(error);
+    }
+  }
 
    async getOne(req, res, next) {
     try {

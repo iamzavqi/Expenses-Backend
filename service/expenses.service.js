@@ -88,7 +88,6 @@ class ExpensesService {
       balans._id,
       {
         $inc: { amount: -pay.amount },
-        $push: { history: pay._id },
       },
       { new: true }
     );

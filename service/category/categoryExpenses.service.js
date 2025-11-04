@@ -43,6 +43,13 @@ class CategoryExpensesService {
     return category;
   }
 
+  async getAllByDepartment(req, res) {
+    const allCategories = await categoryExpensesModel.find({
+      department: req.params.id,
+    });
+    return allCategories;
+  }
+
   async getOne(req, res) {
     const category = await categoryExpensesModel
       .findById(req.params.id)

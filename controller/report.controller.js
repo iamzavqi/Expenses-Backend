@@ -9,10 +9,10 @@ class InvestController {
             next(error);
         }
     }
-    async chooseDate(req, res, next) {
+    async investBalans(req, res, next) {
         try {
-            const chooseDate = await reportService.chooseDate(req, res);
-            res.status(200).json(chooseDate);
+            const investBalans = await reportService.investBalans(req, res);
+            res.status(200).json(investBalans);
         } catch (error) {
             next(error);
         }
@@ -21,6 +21,14 @@ class InvestController {
         try {
             const percent = await reportService.percent(req, res);
             res.status(200).json(percent);
+        } catch (error) {
+            next(error);
+        }
+    }
+    async monthly(req, res, next) {
+        try {
+            const monthly = await reportService.monthly(req, res);
+            res.status(200).json(monthly);
         } catch (error) {
             next(error);
         }
