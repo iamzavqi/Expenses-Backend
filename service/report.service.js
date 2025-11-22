@@ -7,8 +7,8 @@ class ReportService {
     const year = parseInt(req.query.year);
     const month = parseInt(req.query.month);
 
-    const monthStart = new Date(year, month, 1);
-    const monthFinish = new Date(year, month + 1, 1);
+    const monthStart = new Date(Date.UTC(year, month, 1));
+    const monthFinish = new Date(Date.UTC(year, month + 1, 1));
 
     const data = await payModel.aggregate([
       {
@@ -45,7 +45,7 @@ class ReportService {
     const month = parseInt(req.query.month);
     const year = parseInt(req.query.year);
 
-    const monthFinish = new Date(year, month - 1, day + 1);
+    const monthFinish = new Date(Date.UTC(year, month - 1, day + 1));
 
     const data = await payModel.aggregate([
       {
@@ -110,8 +110,8 @@ class ReportService {
   async monthly(req, res) {
     const month = parseInt(req.query.month);
     const year = parseInt(req.query.year);
-    const monthStart = new Date(year, month, 1);
-    const monthFinish = new Date(year, month + 1, 1);
+    const monthStart = new Date(Date.UTC(year, month, 1));
+    const monthFinish = new Date(Date.UTC(year, month + 1, 1));
 
     const departments = await departmentExpensesModel.find();
     const result = [];

@@ -32,6 +32,8 @@ app.use(
   require("./routes/category/categoryExpenses.routes")
 );
 app.use("/api/report", require("./routes/report.routes"))
+app.use("/api/divident", require("./routes/divident.routes"))
+
 // Rent
 app.use("/api/rentBalans", require("./routes/rent/rentBalans.routes"))
 app.use("/api/rentClient", require("./routes/rent/rentClient.routes"))
