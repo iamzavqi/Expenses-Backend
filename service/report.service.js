@@ -1,4 +1,5 @@
 const payModel = require("../model/pay.model");
+const expensesModel = require("../model/expenses.model");
 const departmentExpensesModel = require("../model/category/departmentExpenses.model");
 const categoryExpensesModel = require("../model/category/categoryExpenses.model");
 
@@ -168,9 +169,17 @@ class ReportService {
           },
         ]);
 
-        
+        const expenses = await expensesModel.find({
+          category: cat._id,
+          createdAt: {
+            $gte: monthStart,
+            $lt: monthFinish,
+          }
+        }).populate("pay");
+
         obj.categories.push({
           category: cat.name,
+          history: expenses,
           total: thisCat.length > 0 ? thisCat[0].total : 0,
         });
       }
