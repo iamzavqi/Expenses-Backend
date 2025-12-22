@@ -2,6 +2,7 @@ const payModel = require("../model/pay.model");
 const expensesModel = require("../model/expenses.model");
 const departmentExpensesModel = require("../model/category/departmentExpenses.model");
 const categoryExpensesModel = require("../model/category/categoryExpenses.model");
+const categoryInvestModel = require("../model/category/categoryInvest.model");
 
 class ReportService {
   async thisMonth(req, res) {
@@ -113,48 +114,26 @@ class ReportService {
     const year = parseInt(req.query.year);
     const monthStart = new Date(Date.UTC(year, month, 1));
     const monthFinish = new Date(Date.UTC(year, month + 1, 1));
+    const method = Number(req.query.method);
 
-    const departments = await departmentExpensesModel.find();
-    const result = [];
+    const departments = await departmentExpensesModel.find();                       
+    const invests = await categoryInvestModel.find();
+    const expensesResult = [];
+    const investsResult = [];
 
-    for (let dept of departments) {
-      let obj = {
-        department: dept.name,
-        total: 0,
-        categories: [],
-      };
+    // INVESTITSIYA
+    if (method === 0) {
+      for (let invest of invests) {
+        let obj = {
+          invest: invest.name,
+          total: 0,
+        };
 
-      const thisDept = await payModel.aggregate([
-        {
-          $match: {
-            method: 1,
-            departmentId: dept._id,
-            createdAt: {
-              $gte: monthStart,
-              $lt: monthFinish,
-            },
-          },
-        },
-        {
-          $group: {
-            _id: null,
-            total: { $sum: "$amount" },
-          },
-        },
-      ]);
-
-      obj.total = thisDept.length > 0 ? thisDept[0].total : 0;
-
-      const categories = await categoryExpensesModel.find({
-        department: dept._id,
-      });
-
-      for (let cat of categories) {
-        const thisCat = await payModel.aggregate([
+        const thisInvest = await payModel.aggregate([
           {
             $match: {
-              method: 1,
-              categoryId: cat._id,
+              method: 0,
+              investId: invest._id,
               createdAt: {
                 $gte: monthStart,
                 $lt: monthFinish,
@@ -169,24 +148,87 @@ class ReportService {
           },
         ]);
 
-        const expenses = await expensesModel.find({
-          category: cat._id,
-          createdAt: {
-            $gte: monthStart,
-            $lt: monthFinish,
-          }
-        }).populate("pay");
-
-        obj.categories.push({
-          category: cat.name,
-          history: expenses,
-          total: thisCat.length > 0 ? thisCat[0].total : 0,
-        });
+        obj.total = thisInvest.length > 0 ? thisInvest[0].total : 0;
+        investsResult.push(obj);
       }
-      result.push(obj);
-      obj = { department: "", total: 0, categories: [] };
     }
-    return {result, month, year};
+
+    // EXPENSES
+    if (method === 1) {
+      for (let dept of departments) {
+        let obj = {
+          department: dept.name,
+          total: 0,
+          categories: [],
+        };
+
+        const thisDept = await payModel.aggregate([
+          {
+            $match: {
+              method: 1,
+              departmentId: dept._id,
+              createdAt: {
+                $gte: monthStart,
+                $lt: monthFinish,
+              },
+            },
+          },
+          {
+            $group: {
+              _id: null,
+              total: { $sum: "$amount" },
+            },
+          },
+        ]);
+
+        obj.total = thisDept.length > 0 ? thisDept[0].total : 0;
+
+        const categories = await categoryExpensesModel.find({
+          department: dept._id,
+        });
+
+        for (let cat of categories) {
+          const thisCat = await payModel.aggregate([
+            {
+              $match: {
+                method: 1,
+                categoryId: cat._id,
+                createdAt: {
+                  $gte: monthStart,
+                  $lt: monthFinish,
+                },
+              },
+            },
+            {
+              $group: {
+                _id: null,
+                total: { $sum: "$amount" },
+              },
+            },
+          ]);
+
+          const expenses = await expensesModel
+            .find({
+              category: cat._id,
+              createdAt: {
+                $gte: monthStart,
+                $lt: monthFinish,
+              },
+            })
+            .populate("pay");
+
+          obj.categories.push({
+            category: cat.name,
+            history: expenses,
+            total: thisCat.length > 0 ? thisCat[0].total : 0,
+          });
+        }
+        expensesResult.push(obj);
+        obj = { department: "", total: 0, categories: [] };
+      }
+    }
+    
+    return { expensesResult, investsResult, month, year };
   }
 }
 
