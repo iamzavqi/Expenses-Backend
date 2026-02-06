@@ -5,9 +5,9 @@ const UserDto = require("../../dto/user.dto");
 
 class AuthService {
   async regis(fName, lName, userName, password, activated, role) {
-    // if (role === "admin") {
-    //   throw new Error("admin mavjud");
-    // }
+    if (role === "admin") {
+      throw new Error("admin mavjud");
+    }
 
     const existUser = await userModel.findOne({ userName });
 

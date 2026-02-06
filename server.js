@@ -11,10 +11,10 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(cookieParser({}));
-app.use(express.static("static"));
 app.use(fileUpload({}));
 
 // API endpoints
+app.use("/api/image", require("./routes/image.routes"))
 app.use("/api/auth", require("./routes/auth.routes"));
 app.use("/api/balans", require("./routes/balans.routes"));
 app.use("/api/invest", require("./routes/invest.routes"));
