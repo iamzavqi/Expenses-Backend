@@ -8,11 +8,18 @@ class ReportService {
   async thisMonth(req, res) {
     const year = parseInt(req.query.year);
     const month = parseInt(req.query.month);
-
+    
     const monthStart = new Date(Date.UTC(year, month, 1));
     const monthFinish = new Date(Date.UTC(year, month + 1, 1));
 
     const data = await payModel.aggregate([
+      {
+        $addFields: {
+          filterDate: {
+            $ifNull: ["$date", "$createdAt"],
+          }
+        }
+      },
       {
         $match: {
           method: { $in: [0, 1] },
@@ -51,9 +58,16 @@ class ReportService {
 
     const data = await payModel.aggregate([
       {
+        $addFields: {
+          filterDate: {
+            $ifNull: ["$date", "$createdAt"],
+          }
+        }
+      },
+      {
         $match: {
           method: { $in: [0, 1] },
-          createdAt: {
+          filterDate: {
             $lt: monthFinish,
           },
         },
@@ -164,10 +178,17 @@ class ReportService {
 
         const thisDept = await payModel.aggregate([
           {
+            $addFields: {
+              filterDate: {
+                $ifNull: ["$date", "$createdAt"],
+              }
+            }
+          },
+          {
             $match: {
               method: 1,
               departmentId: dept._id,
-              createdAt: {
+              filterDate: {
                 $gte: monthStart,
                 $lt: monthFinish,
               },
@@ -190,10 +211,17 @@ class ReportService {
         for (let cat of categories) {
           const thisCat = await payModel.aggregate([
             {
+              $addFields: {
+                filterDate: {
+                  $ifNull: ["$date", "$createdAt"],
+                }
+              }
+            },
+            {
               $match: {
                 method: 1,
                 categoryId: cat._id,
-                createdAt: {
+                filterDate: {
                   $gte: monthStart,
                   $lt: monthFinish,
                 },
@@ -207,15 +235,38 @@ class ReportService {
             },
           ]);
 
-          const expenses = await expensesModel
-            .find({
-              category: cat._id,
-              createdAt: {
-                $gte: monthStart,
-                $lt: monthFinish,
-              },
-            })
-            .populate("pay");
+          const expenses = await expensesModel.aggregate([
+            {
+              $addFields: {
+                filterDate: {
+                  $ifNull: ["$date", "$createdAt"],
+                }
+              }
+            },
+            {
+              $match: {
+                category: cat._id,
+                filterDate: {
+                  $gte: monthStart,
+                  $lt: monthFinish,
+                }
+              }
+            },
+            {
+              $lookup: {
+                from: "pays",
+                localField: "pay",
+                foreignField: "_id",
+                as: "pay",
+              }
+            },
+            {
+              $unwind: {
+                path: "$pay",
+                preserveNullAndEmptyArrays: true,
+              }
+            }
+          ])
 
           obj.categories.push({
             category: cat.name,

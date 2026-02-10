@@ -12,7 +12,8 @@ const paySchema = new Schema(
             type: Number,
             enum: [0, 1],
             required: true,
-        }
+        },
+        date: { type: Date, default: "" },
     },
     { timestamps: true }
 );

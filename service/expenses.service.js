@@ -19,7 +19,7 @@ class ExpensesService {
 
   async getByCategory(req, res) {
     const limit = parseInt(req.query.limit);
-    
+
     const expenses = await expensesModel
       .find({ category: req.params.id })
       .sort({ createdAt: -1 })
@@ -29,28 +29,34 @@ class ExpensesService {
   }
 
   async create(req, res) {
+    const day = parseInt(req.query.day);
+    const month = parseInt(req.query.month);
+    const year = parseInt(req.query.year);
+
+    const changedDate = new Date(Date.UTC(year, month - 1, day));
     const amount = Number(req.body.amount);
+
+    if (isNaN(changedDate.getTime())) {
+      throw new Error("Iltimos, sanani to'liq va to'g'ri kiriting");
+    }
     if (typeof amount !== "number") {
       throw new Error("Iltimos, raqam (son) kiriting");
     }
     if (amount <= 1000) {
       throw new Error("Iltimos, 1 000 so'mdan katta qiymat kiriting");
     }
-
     const balans = await balansModel.findOne();
     if (balans.amount < amount) {
       throw new Error("Balansda pul yetarli emas");
     }
-
     const categoryExpenses = await categoryExpensesModel.findById(
-      req.params.id
+      req.params.id,
     );
     if (!categoryExpenses) {
       throw new Error("Kategoriya topilmadi");
     }
-
     const departmentExpenses = await departmentExpensesModel.findById(
-      categoryExpenses.department
+      categoryExpenses.department,
     );
     if (!departmentExpenses) {
       throw new Error("Bo'lim topilmadi");
@@ -62,13 +68,13 @@ class ExpensesService {
       method: 1,
       categoryId: categoryExpenses._id,
       departmentId: departmentExpenses._id,
+      date: changedDate,
     };
     if (req.body.text) {
       payData.text = req.body.text;
     }
 
     const pay = await payModel.create(payData);
-
     const expensesData = {
       title: req.body.title,
       body: req.body.body,
@@ -76,6 +82,7 @@ class ExpensesService {
       pay: pay._id,
       user: req.user.id,
       picture: [],
+      date: changedDate,
     };
 
     if (req.files) {
@@ -89,7 +96,7 @@ class ExpensesService {
       {
         $inc: { amount: -pay.amount },
       },
-      { new: true }
+      { new: true },
     );
     await departmentExpensesModel.findByIdAndUpdate(
       categoryExpenses.department,
@@ -97,7 +104,7 @@ class ExpensesService {
         $inc: { amount: pay.amount },
         $push: { history: pay._id },
       },
-      { new: true }
+      { new: true },
     );
     await categoryExpensesModel.findByIdAndUpdate(
       req.params.id,
@@ -105,7 +112,7 @@ class ExpensesService {
         $inc: { amount: pay.amount },
         $push: { history: pay._id },
       },
-      { new: true }
+      { new: true },
     );
 
     const expenses = await expensesModel
@@ -116,6 +123,11 @@ class ExpensesService {
   }
 
   async update(req, res) {
+    const day = parseInt(req.query.day);
+    const month = parseInt(req.query.month);
+    const year = parseInt(req.query.year);
+    const changedDate = new Date(Date.UTC(year, month - 1, day));
+
     if (!req.body.title) {
       throw new Error("Ma'lumotlarni to'liq kiriting");
     }
@@ -136,26 +148,38 @@ class ExpensesService {
       throw new Error("Balans - minusga chiqib ketadi !!!");
     }
 
-    await expensesModel.findByIdAndUpdate(
+    if (isNaN(changedDate.getTime())) {
+      await expensesModel.findByIdAndUpdate(
+        req.params.id,
+        {
+          title: req.body.title,
+          body: req.body.body,
+        },
+        { new: true },
+      );
+    } else {
+      await expensesModel.findByIdAndUpdate(
       req.params.id,
       {
         title: req.body.title,
         body: req.body.body,
+        date: changedDate,
       },
-      { new: true }
+      { new: true },
     );
+    }
 
     await payModel.findByIdAndUpdate(
       payId,
       { amount: req.body.amount },
-      { new: true }
+      { new: true },
     );
     const upCategory = await categoryExpensesModel.findByIdAndUpdate(
       categoryId,
       {
         $inc: { amount: req.body.amount - pay.amount },
       },
-      { new: true }
+      { new: true },
     );
 
     const departmentId = upCategory.department;
@@ -164,7 +188,7 @@ class ExpensesService {
       {
         $inc: { amount: req.body.amount - pay.amount },
       },
-      { new: true }
+      { new: true },
     );
 
     await balansModel.findByIdAndUpdate(
@@ -172,7 +196,7 @@ class ExpensesService {
       {
         $inc: { amount: pay.amount - req.body.amount },
       },
-      { new: true }
+      { new: true },
     );
 
     const expenses = await expensesModel
@@ -203,7 +227,7 @@ class ExpensesService {
         $inc: { amount: -pay.amount },
         $pull: { history: pay._id },
       },
-      { new: true }
+      { new: true },
     );
     await departmentExpensesModel.findByIdAndUpdate(
       category.department,
@@ -211,14 +235,14 @@ class ExpensesService {
         $inc: { amount: -pay.amount },
         $pull: { history: pay._id },
       },
-      { new: true }
+      { new: true },
     );
     await balansModel.findByIdAndUpdate(
       balans._id,
       {
         $inc: { amount: pay.amount },
       },
-      { new: true }
+      { new: true },
     );
 
     await payModel.findByIdAndDelete(pay._id);

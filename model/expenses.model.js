@@ -12,8 +12,9 @@ const expensesSchema = new Schema(
     },
     pay: { type: Schema.ObjectId, ref: "Pay", required: true },
     picture: [{ type: String, default: "" }],
+    date: { type: Date, default: "" },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 module.exports = model("Expenses", expensesSchema);
