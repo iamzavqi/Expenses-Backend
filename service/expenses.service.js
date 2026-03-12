@@ -29,6 +29,8 @@ class ExpensesService {
   }
 
   async create(req, res) {
+    const balans = await balansModel.findOne();
+    
     const day = parseInt(req.query.day);
     const month = parseInt(req.query.month);
     const year = parseInt(req.query.year);
@@ -45,10 +47,7 @@ class ExpensesService {
     if (amount <= 1000) {
       throw new Error("Iltimos, 1 000 so'mdan katta qiymat kiriting");
     }
-    const balans = await balansModel.findOne();
-    if (balans.amount < amount) {
-      throw new Error("Balansda pul yetarli emas");
-    }
+   
     const categoryExpenses = await categoryExpensesModel.findById(
       req.params.id,
     );

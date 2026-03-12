@@ -94,35 +94,6 @@ class ReportService {
     return sum;
   }
 
-  async percent(req, res) {
-    const data = await payModel.aggregate([
-      {
-        $match: {
-          method: { $in: [0, 1] },
-        },
-      },
-      {
-        $group: {
-          _id: "$method",
-          total: { $sum: "$amount" },
-        },
-      },
-    ]);
-
-    const result = { kirim: 0, chiqim: 0 };
-    for (let e of data) {
-      if (e._id === 0) {
-        result.kirim = e.total;
-      }
-      if (e._id === 1) {
-        result.chiqim = e.total;
-      }
-    }
-    const sum = result.chiqim / result.kirim;
-    const percent = (sum * 100).toFixed(2);
-    return percent;
-  }
-
   async monthly(req, res) {
     const month = parseInt(req.query.month);
     const year = parseInt(req.query.year);
