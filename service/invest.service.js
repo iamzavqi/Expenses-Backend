@@ -78,16 +78,7 @@ class InvestService {
 
     const changedDate = new Date(Date.UTC(year, month - 1, day));
 
-    const balans = await balansModel.findOne();
     const pay = await payModel.findById(req.params.payId);
-    const balansSum = balans.amount;
-    const paySum = pay.amount;
-    const newPay = req.body.amount - paySum;
-    const total = balansSum + newPay;
-    if (total < 0) {
-      throw new Error("Balans - minusga chiqib ketadi !!!");
-    }
-
     const upPay = await payModel.findByIdAndUpdate(
       req.params.payId,
       { amount: req.body.amount, text: req.body.text, date: changedDate },
