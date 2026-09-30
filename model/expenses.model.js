@@ -4,7 +4,6 @@ const expensesSchema = new Schema(
   {
     title: { type: String, required: true },
     body: { type: String },
-    user: { type: Schema.ObjectId, ref: "User", required: true },
     category: {
       type: Schema.ObjectId,
       ref: "CategoryExpenses",
@@ -13,6 +12,7 @@ const expensesSchema = new Schema(
     pay: { type: Schema.ObjectId, ref: "Pay", required: true },
     picture: [{ type: String, default: "" }],
     date: { type: Date, default: "" },
+    user: { type: Schema.ObjectId, ref: "User", required: true },
   },
   { timestamps: true },
 );

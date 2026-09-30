@@ -27,9 +27,16 @@ class InvestService {
     const isCategory = await categoryInvestModel.findById(req.params.id);
     if (!isCategory._id) throw new Error("Kategoriya topilmadi");
 
+    const day = parseInt(req.query.day);
+    const month = parseInt(req.query.month);
+    const year = parseInt(req.query.year);
+
+    const changedDate = new Date(Date.UTC(year, month - 1, day));
+
     const payData = {
       amount: req.body.amount,
       text: req.body.text,
+      date: changedDate,
       method: 0,
       investId: isCategory._id,
       user: req.user.id,
@@ -65,6 +72,12 @@ class InvestService {
       throw new Error("Iltimos, 1000 so'mdan katta qiymat kiriting");
     }
 
+    const day = parseInt(req.query.day);
+    const month = parseInt(req.query.month);
+    const year = parseInt(req.query.year);
+
+    const changedDate = new Date(Date.UTC(year, month - 1, day));
+
     const balans = await balansModel.findOne();
     const pay = await payModel.findById(req.params.payId);
     const balansSum = balans.amount;
@@ -77,7 +90,7 @@ class InvestService {
 
     const upPay = await payModel.findByIdAndUpdate(
       req.params.payId,
-      { amount: req.body.amount, text: req.body.text },
+      { amount: req.body.amount, text: req.body.text, date: changedDate },
       { new: true },
     );
 
