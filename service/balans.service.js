@@ -7,8 +7,8 @@ class BalansService {
   }
 
   async create(req, res) {
-    /* const balans = await balansModel.create({ user: req.user.id });
-    return balans; */
+    const balans = await balansModel.create({ user: req.user.id });
+    return balans;
   }
 }
 
